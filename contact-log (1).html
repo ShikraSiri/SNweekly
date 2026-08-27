@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Personal report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#F5F6F3;
+    --surface:#FFFFFF;
+    --ink:#1E231F;
+    --ink-soft:#5C6459;
+    --line:#DADFD6;
+    --line-strong:#B7C0B2;
+    --green:#4CA854;
+    --green-dark:#2E6B34;
+    --green-wash:#E7F3E6;
+    --amber:#D98E2B;
+    --red:#C24B3A;
+    --red-wash:#FAE6E2;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:'Inter',sans-serif;padding:28px 20px 90px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    margin-bottom:18px;flex-wrap:wrap;gap:12px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:26px;
+    margin:0;letter-spacing:-0.3px;
+  }
+  .meta{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft);
+    display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+  }
+  .meta input{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;background:transparent;
+    border:none;border-bottom:1px dashed var(--line-strong);padding:2px 3px;color:var(--ink);
+  }
+  .meta input:focus{outline:none;border-bottom-color:var(--green-dark);}
+
+  .toolbar{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:10px;flex-wrap:wrap;gap:10px;
+  }
+  .toolbar-left{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .btn{
+    font-family:'Inter',sans-serif;font-size:13px;font-weight:500;
+    border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
+    border-radius:6px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn:hover{border-color:var(--green-dark);color:var(--green-dark);}
+  .btn.primary{background:var(--green);border-color:var(--green);color:#fff;}
+  .btn.primary:hover{background:var(--green-dark);border-color:var(--green-dark);color:#fff;}
+  select.filter{
+    font-family:'Inter',sans-serif;font-size:13px;border:1px solid var(--line-strong);
+    border-radius:6px;padding:8px 10px;background:var(--surface);color:var(--ink);
+  }
+
+  .table-scroll{
+    background:var(--surface);border:1px solid var(--line);border-radius:8px;
+    overflow-x:auto;
+  }
+  table{border-collapse:collapse;width:100%;min-width:1100px;}
+  thead th{
+    background:var(--green);color:#fff;font-family:'Space Grotesk',sans-serif;
+    font-weight:600;font-size:13px;text-align:left;padding:10px 12px;
+    position:sticky;top:0;white-space:nowrap;
+  }
+  tbody td{
+    border-top:1px solid var(--line);padding:0;vertical-align:top;font-size:13px;
+  }
+  tbody tr:hover{background:#FAFBF9;}
+  td .cell-in{
+    width:100%;border:none;background:transparent;font-family:'Inter',sans-serif;
+    font-size:13px;color:var(--ink);padding:9px 12px;resize:none;line-height:1.5;
+  }
+  td .cell-in:focus{outline:2px solid var(--green);outline-offset:-2px;background:#fff;}
+  textarea.cell-in{min-height:44px;}
+  input.cell-in[type=date]{font-family:'IBM Plex Mono',monospace;}
+  td select.cell-in{cursor:pointer;}
+  .status-Done{color:var(--green-dark);font-weight:600;}
+  .status-Pending{color:var(--amber);font-weight:600;}
+  .col-actions{width:36px;text-align:center;}
+  .row-del{
+    background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:15px;
+    width:100%;padding:10px 0;
+  }
+  .row-del:hover{color:var(--red);}
+
+  .add-row-btn{
+    display:block;width:100%;text-align:left;background:var(--green-wash);
+    border:none;border-top:1px solid var(--line);color:var(--green-dark);
+    font-family:'Inter',sans-serif;font-size:13px;font-weight:500;
+    padding:11px 14px;cursor:pointer;
+  }
+  .add-row-btn:hover{background:#DDF0DC;}
+
+  .empty{
+    text-align:center;padding:40px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;font-size:13px;
+  }
+
+  .toast{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:6px;
+    font-family:'Inter',sans-serif;font-size:13px;opacity:0;pointer-events:none;
+    transition:opacity 0.2s, transform 0.2s;z-index:60;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  @media (max-width: 700px){
+    .table-scroll{border-radius:8px;}
+    h1{font-size:21px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Personal report</h1>
+    <div class="meta">
+      <span>LOGGED AS</span>
+      <input type="text" id="myName" placeholder="your name">
+      <span>shared with your team</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <select class="filter" id="statusFilter">
+        <option value="">all statuses</option>
+        <option value="Done">Done</option>
+        <option value="Pending">Pending</option>
+      </select>
+      <select class="filter" id="ownerFilter">
+        <option value="">everyone</option>
+      </select>
+    </div>
+    <div class="toolbar-left">
+      <button class="btn" id="exportCsv"><i>⇩</i> Export CSV</button>
+      <button class="btn" id="exportXlsx"><i>⇩</i> Export Excel</button>
+      <button class="btn primary" id="addRowTop">+ New entry</button>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Species</th>
+          <th>Customer</th>
+          <th>Contact person</th>
+          <th>Type</th>
+          <th style="min-width:220px;">Action / conversation log</th>
+          <th style="min-width:180px;">Plan to follow up</th>
+          <th>Status</th>
+          <th>Logged by</th>
+          <th class="col-actions"></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <button class="add-row-btn" id="addRowBottom">+ Add row</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'contact-log-rows';
+let rows = [];
+let saveTimer = null;
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function loadName(){
+  try{
+    const r = await window.storage.get('my-name', false);
+    if(r && r.value) document.getElementById('myName').value = r.value;
+  }catch(e){}
+}
+document.getElementById('myName').addEventListener('change', async (e)=>{
+  try{ await window.storage.set('my-name', e.target.value.trim(), false); }catch(err){}
+});
+
+function newRow(){
+  return {
+    id: uid(), date: todayStr(), species:'', customer:'', contact:'',
+    type:'Oncall', action:'', followup:'', status:'Pending',
+    owner: document.getElementById('myName').value.trim()
+  };
+}
+
+async function loadRows(){
+  try{
+    const r = await window.storage.get(STORAGE_KEY, true);
+    rows = r && r.value ? JSON.parse(r.value) : [];
+  }catch(e){ rows = []; }
+  if(rows.length === 0){ rows.push(newRow()); }
+  render();
+}
+
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persist, 500);
+}
+async function persist(){
+  try{
+    const res = await window.storage.set(STORAGE_KEY, JSON.stringify(rows), true);
+    if(!res) throw new Error('save failed');
+  }catch(err){
+    showToast('could not save — check connection');
+  }
+}
+
+function render(){
+  const tbody = document.getElementById('tbody');
+  const statusF = document.getElementById('statusFilter').value;
+  const ownerF = document.getElementById('ownerFilter').value;
+
+  const ownerSel = document.getElementById('ownerFilter');
+  const curOwner = ownerSel.value;
+  const owners = [...new Set(rows.map(r=>r.owner).filter(Boolean))].sort();
+  ownerSel.innerHTML = '<option value="">everyone</option>' +
+    owners.map(o=>`<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+  ownerSel.value = owners.includes(curOwner) ? curOwner : '';
+
+  const visible = rows.filter(r =>
+    (!statusF || r.status === statusF) && (!ownerF || r.owner === ownerF)
+  );
+
+  if(visible.length === 0){
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty">no entries match this filter</div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = visible.map(r => rowHtml(r)).join('');
+
+  tbody.querySelectorAll('[data-field]').forEach(el=>{
+    el.addEventListener('input', onFieldChange);
+    el.addEventListener('change', onFieldChange);
+  });
+  tbody.querySelectorAll('.row-del').forEach(btn=>{
+    btn.addEventListener('click', ()=>deleteRow(btn.dataset.id));
+  });
+}
+
+function rowHtml(r){
+  return `
+  <tr data-id="${r.id}">
+    <td><input class="cell-in" type="date" data-field="date" value="${r.date||''}"></td>
+    <td><input class="cell-in" type="text" data-field="species" value="${escapeHtml(r.species)}" placeholder="Pet / Swine / Other"></td>
+    <td><input class="cell-in" type="text" data-field="customer" value="${escapeHtml(r.customer)}" placeholder="Company"></td>
+    <td><input class="cell-in" type="text" data-field="contact" value="${escapeHtml(r.contact)}" placeholder="Name"></td>
+    <td>
+      <select class="cell-in" data-field="type">
+        ${['Oncall','In person','Email','Phone','Other'].map(t=>`<option value="${t}" ${r.type===t?'selected':''}>${t}</option>`).join('')}
+      </select>
+    </td>
+    <td><textarea class="cell-in" data-field="action" placeholder="what happened / what was discussed">${escapeHtml(r.action)}</textarea></td>
+    <td><textarea class="cell-in" data-field="followup" placeholder="next step">${escapeHtml(r.followup)}</textarea></td>
+    <td>
+      <select class="cell-in status-${r.status}" data-field="status">
+        <option value="Pending" ${r.status==='Pending'?'selected':''}>Pending</option>
+        <option value="Done" ${r.status==='Done'?'selected':''}>Done</option>
+      </select>
+    </td>
+    <td><input class="cell-in" type="text" data-field="owner" value="${escapeHtml(r.owner)}" placeholder="name"></td>
+    <td class="col-actions"><button class="row-del" data-id="${r.id}" aria-label="delete row">×</button></td>
+  </tr>`;
+}
+
+function onFieldChange(e){
+  const tr = e.target.closest('tr');
+  const id = tr.dataset.id;
+  const field = e.target.dataset.field;
+  const row = rows.find(r=>r.id === id);
+  if(!row) return;
+  row[field] = e.target.value;
+  if(field === 'status'){
+    e.target.className = 'cell-in status-' + e.target.value;
+  }
+  scheduleSave();
+  if(field === 'owner' || field === 'status'){
+    // owner/status filters depend on this — re-render dropdowns lazily on blur instead of every keystroke
+  }
+}
+
+function addRow(atTop){
+  const r = newRow();
+  if(atTop) rows.unshift(r); else rows.push(r);
+  render();
+  scheduleSave();
+}
+document.getElementById('addRowTop').addEventListener('click', ()=>addRow(true));
+document.getElementById('addRowBottom').addEventListener('click', ()=>addRow(false));
+
+async function deleteRow(id){
+  const prev = rows;
+  rows = rows.filter(r=>r.id !== id);
+  render();
+  try{ await persist(); }
+  catch(e){ rows = prev; render(); showToast('could not delete'); }
+}
+
+document.getElementById('statusFilter').addEventListener('change', render);
+document.getElementById('ownerFilter').addEventListener('change', render);
+
+function exportRows(){
+  const headers = ['Date','Species','Customer','Contact person','Type','Action/Conversation log','Plan to follow up','Status','Logged by'];
+  const data = rows.map(r => [r.date, r.species, r.customer, r.contact, r.type, r.action, r.followup, r.status, r.owner]);
+  return [headers, ...data];
+}
+
+document.getElementById('exportCsv').addEventListener('click', ()=>{
+  const data = exportRows();
+  const csv = data.map(row =>
+    row.map(cell => {
+      const s = String(cell ?? '');
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+    }).join(',')
+  ).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'personal_report.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV downloaded');
+});
+
+document.getElementById('exportXlsx').addEventListener('click', ()=>{
+  const data = exportRows();
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  ws['!cols'] = [{wch:11},{wch:10},{wch:14},{wch:16},{wch:10},{wch:38},{wch:24},{wch:9},{wch:14}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Personal Report');
+  XLSX.writeFile(wb, 'personal_report.xlsx');
+  showToast('Excel file downloaded');
+});
+
+loadName();
+loadRows();
+</script>
+</body>
+</html>
